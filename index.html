@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>Virtual Try-On — Glasses</title>
+  <meta name="description" content="Try frames on live with your camera. Realistic, smooth, private — nothing leaves your device.">
+</head>
+<body>
+  <div class="app" id="app">
+    <main class="stage-col">
+      <header class="topbar">
+        <div class="brand"><span class="brand-mark" aria-hidden="true"></span><span>Try-On Studio</span></div>
+        <div class="status" id="status" hidden><i></i><span id="statusText"></span></div>
+      </header>
+      <section class="stage" id="stage" aria-label="Try-on preview">
+        <div class="stage-inner" id="stageInner"></div>
+        <div class="hud" id="hud" hidden></div>
+        <div class="overlay" id="startCard">
+          <h1>Try frames on, live.</h1>
+          <p>Your camera stays on your device — nothing is uploaded.</p>
+          <div class="cta">
+            <button class="btn primary" id="btnStart">Start camera</button>
+            <label class="btn ghost" for="photoInput">Upload a photo</label>
+            <button class="btn ghost" id="btnDemo">Preview on a model</button>
+          </div>
+          <p class="err" id="errMsg" role="alert" hidden></p>
+        </div>
+        <div class="overlay busy" id="busy" hidden><div class="spinner"></div><span id="busyText">Loading…</span></div>
+        <div class="searching" id="searching" hidden>Looking for your face — face the camera in good light</div>
+        <div class="toolbar" id="toolbar" hidden>
+          <select id="camSelect" aria-label="Camera"></select>
+          <button class="icon" id="btnRecord" aria-label="Record video" title="Record video"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="6"/></svg></button>
+          <button class="shutter" id="btnShot" aria-label="Take photo"><span></span></button>
+          <button class="icon" id="btnShare" aria-label="Share" title="Share"><svg viewBox="0 0 24 24"><path d="M12 3v12m0-12L8 7m4-4l4 4M5 12v7h14v-7"/></svg></button>
+          <button class="icon" id="btnFull" aria-label="Fullscreen" title="Fullscreen"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+        </div>
+        <input type="file" id="photoInput" accept="image/*" hidden>
+      </section>
+    </main>
+
+    <aside class="panel" id="panel">
+      <div class="panel-head"><h2>Frames</h2><span class="count" id="count"></span></div>
+      <div class="cards" id="cards" role="listbox" aria-label="Frames"></div>
+      <div class="group"><div class="label">Colour <b id="colorName"></b></div><div class="swatches" id="swatches"></div></div>
+      <details class="group adj" open>
+        <summary>Fit &amp; quality</summary>
+        <label>Size <input type="range" id="fitScale" min="0.86" max="1.1" step="0.005" value="0.97"></label>
+        <label>Height <input type="range" id="fitY" min="-0.7" max="0.7" step="0.02" value="0"></label>
+        <label>Depth <input type="range" id="fitZ" min="-0.6" max="0.6" step="0.02" value="0"></label>
+        <label>Tracking
+          <select id="smoothing"><option value="smooth">Extra smooth</option><option value="balanced" selected>Balanced</option><option value="responsive">Fast response</option></select>
+        </label>
+        <label class="check"><input type="checkbox" id="shadows" checked> Soft shadows on skin</label>
+      </details>
+    </aside>
+  </div>
+  <div class="toast" id="toast" hidden></div>
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>

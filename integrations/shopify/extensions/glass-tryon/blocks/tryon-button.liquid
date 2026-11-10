@@ -1,0 +1,29 @@
+{%- comment -%}
+  Theme app extension block. Merchant adds it to the product template (App blocks → Virtual try-on).
+  Per-product data (Settings → Custom data → Products):
+    custom.tryon_glb    File (GLB)     — the 3D frame
+    custom.tryon_style  Single-line text — optional built-in style id (wayfarer, round, aviator, cateye, rect)
+{%- endcomment -%}
+{%- assign glb = product.metafields.custom.tryon_glb.value -%}
+{%- assign style = product.metafields.custom.tryon_style.value -%}
+{%- if glb != blank or style != blank -%}
+  <button type="button" class="gt-btn" data-tryon-base="{{ block.settings.app_url }}"
+    {% if glb != blank %}data-tryon-glb="{{ glb.url }}"{% endif %}
+    {% if style != blank %}data-tryon-sku="{{ style }}"{% endif %}
+    data-tryon-name="{{ product.title | escape }}">
+    {{ block.settings.label }}
+  </button>
+  <script src="{{ block.settings.app_url | append: 'embed.js' }}" defer></script>
+  <style>.gt-btn{width:100%;padding:14px 22px;margin-top:10px;border-radius:{{ block.settings.radius }}px;border:1px solid currentColor;background:transparent;font:inherit;font-weight:600;cursor:pointer}</style>
+{%- endif -%}
+{% schema %}
+{
+  "name": "Virtual try-on",
+  "target": "section",
+  "settings": [
+    { "type": "text", "id": "app_url", "label": "Try-on app URL (HTTPS, ends with /)", "default": "https://tryon.example.com/" },
+    { "type": "text", "id": "label", "label": "Button label", "default": "Try on virtually" },
+    { "type": "range", "id": "radius", "label": "Corner radius", "min": 0, "max": 40, "step": 2, "default": 40 }
+  ]
+}
+{% endschema %}

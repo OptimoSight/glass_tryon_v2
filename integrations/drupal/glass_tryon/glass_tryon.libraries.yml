@@ -1,0 +1,5 @@
+embed:
+  version: 1.0.0
+  js:
+    # Replace with your hosted app, or copy dist/ to libraries/glass-tryon/ and use /libraries/glass-tryon/embed.js
+    /libraries/glass-tryon/embed.js: { attributes: { defer: true } }

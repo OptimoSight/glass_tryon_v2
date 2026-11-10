@@ -1,0 +1,131 @@
+import './style.css';
+import { TryOnEngine } from './tryon/TryOnEngine.js';
+import { CATALOG, swatchOf } from './tryon/catalog.js';
+import { buildGlasses } from './tryon/glassesFactory.js';
+import { makeThumbnailer } from './tryon/thumbnails.js';
+
+const $ = (id) => document.getElementById(id);
+const qs = new URLSearchParams(location.search);
+const embed = qs.get('embed') === '1';
+if (embed) { document.body.classList.add('embed'); if (qs.get('ui') === 'none') document.body.classList.add('ui-none'); }
+if (qs.get('theme')) document.documentElement.dataset.theme = qs.get('theme');
+
+// A GLB passed by URL becomes a one-off catalogue entry (handy for client previews).
+if (qs.get('glb')) CATALOG.unshift({ id: 'custom', name: qs.get('name') || 'Custom frame', glb: qs.get('glb'), fit: { scale: +(qs.get('scale') || 1), y: +(qs.get('y') || 0), z: +(qs.get('z') || 0) }, colors: [{ id: 'default', name: 'Default', swatch: '#222' }] });
+
+const engine = new TryOnEngine({ container: $('stageInner'), base: import.meta.env.BASE_URL, onState });
+window.__tryon = engine;
+const thumb = (() => { try { return makeThumbnailer(); } catch { return null; } })();
+const sel = { p: CATALOG.find((p) => p.id === qs.get('sku')) || CATALOG[0], c: 0 };
+sel.c = Math.max(0, sel.p.colors.findIndex((c) => c.id === qs.get('color')));
+const thumbs = new Map();
+
+/* ---------- catalogue UI ---------- */
+function thumbFor(p, ci) {
+  if (!thumb || p.glb) return '';
+  const k = p.id + ':' + ci; if (thumbs.has(k)) return thumbs.get(k);
+  const c = p.colors[ci], g = buildGlasses({ style: p.style, kind: c.kind, frame: c.frame, lens: c.lens }), u = thumb(g);
+  g.traverse((o) => { if (o.isMesh) { o.geometry.dispose(); o.material.dispose?.(); } }); thumbs.set(k, u); return u;
+}
+function renderCards() {
+  $('count').textContent = CATALOG.length + ' styles';
+  $('cards').innerHTML = '';
+  CATALOG.forEach((p) => {
+    const b = document.createElement('button'); b.className = 'card'; b.role = 'option'; b.dataset.id = p.id;
+    b.innerHTML = `<img alt="" width="360" height="180"><div class="n"></div><div class="p"></div>`;
+    b.querySelector('.n').textContent = p.name; b.querySelector('.p').textContent = p.price || '';
+    b.onclick = () => select(p, p === sel.p ? sel.c : 0); $('cards').appendChild(b);
+  });
+  refreshCards();
+}
+function refreshCards() {
+  document.querySelectorAll('.card').forEach((el) => {
+    const p = CATALOG.find((x) => x.id === el.dataset.id), ci = p === sel.p ? sel.c : 0;
+    el.setAttribute('aria-selected', p === sel.p); const img = el.querySelector('img'); const u = thumbFor(p, ci); if (u) img.src = u; else img.style.visibility = 'hidden';
+  });
+}
+function renderSwatches() {
+  const box = $('swatches'); box.innerHTML = '';
+  sel.p.colors.forEach((c, i) => {
+    const b = document.createElement('button'); b.className = 'sw'; b.role = 'radio'; b.title = c.name; b.setAttribute('aria-label', c.name); b.setAttribute('aria-checked', i === sel.c);
+    b.style.background = swatchOf(c); b.onclick = () => select(sel.p, i); box.appendChild(b);
+  });
+  $('colorName').textContent = sel.p.colors[sel.c].name;
+}
+async function select(p, ci = 0) {
+  sel.p = p; sel.c = ci; renderSwatches(); refreshCards();
+  try { await engine.setGlasses(p, p.colors[ci]); } catch (e) { console.error(e); toast('Could not load that frame.'); }
+  post('tryon:selected', { sku: p.id, color: p.colors[ci].id });
+}
+
+/* ---------- engine state -> UI ---------- */
+function setStatus(txt, cls) { const s = $('status'); s.hidden = !txt; s.className = 'status ' + (cls || ''); $('statusText').textContent = txt || ''; }
+function onState(s) {
+  const busy = s.status === 'loading';
+  $('busy').hidden = !busy; if (busy) $('busyText').textContent = s.message || 'Loading…';
+  if (s.status === 'error') { $('startCard').hidden = false; $('toolbar').hidden = true; const e = $('errMsg'); e.hidden = false; e.textContent = s.message; setStatus('', ''); }
+  if (s.status === 'live') { $('startCard').hidden = true; $('errMsg').hidden = true; $('toolbar').hidden = false; $('camSelect').hidden = !!s.photo; setStatus(s.photo ? 'Photo' : 'Camera on', 'ok'); if (!s.photo) fillCameras(s.camera); }
+  if (s.status === 'tracking') { setStatus('Tracking', 'ok'); $('searching').hidden = true; }
+  if (s.status === 'searching') { setStatus('Searching…', 'warn'); $('searching').hidden = false; }
+  if (s.status === 'noface') { $('searching').hidden = false; $('searching').textContent = s.message; }
+  if (s.status === 'demo') { $('startCard').hidden = true; $('toolbar').hidden = false; $('camSelect').hidden = true; setStatus('Model preview', 'warn'); }
+  post('tryon:state', { status: s.status });
+}
+async function fillCameras(activeLabel) {
+  const cams = await engine.listCameras(), s = $('camSelect'); s.innerHTML = '';
+  cams.forEach((d, i) => { const o = document.createElement('option'); o.value = d.deviceId; o.textContent = d.label || 'Camera ' + (i + 1); if (d.label && d.label === activeLabel) o.selected = true; s.appendChild(o); });
+  s.hidden = cams.length < 2;
+}
+
+/* ---------- controls ---------- */
+$('btnStart').onclick = () => start();
+async function start(deviceId) { $('errMsg').hidden = true; try { await engine.startCamera(deviceId); await select(sel.p, sel.c); } catch (e) { console.warn(e); } }
+$('btnDemo').onclick = async () => { await engine.initTracker().catch(() => {}); engine.startDemo(); };
+$('photoInput').onchange = async (e) => { const f = e.target.files[0]; if (!f) return; try { await select(sel.p, sel.c); await engine.loadPhoto(f); } catch (err) { console.error(err); onState({ status: 'error', message: 'Could not read that photo.' }); } e.target.value = ''; };
+$('camSelect').onchange = (e) => start(e.target.value);
+$('fitScale').oninput = (e) => engine.setFit({ scale: +e.target.value });
+$('fitY').oninput = (e) => engine.setFit({ y: +e.target.value });
+$('fitZ').oninput = (e) => engine.setFit({ z: +e.target.value });
+$('smoothing').onchange = (e) => engine.setSmoothing(e.target.value);
+$('shadows').onchange = (e) => engine.setShadows(e.target.checked);
+$('btnFull').onclick = () => { const el = $('stage'); document.fullscreenElement ? document.exitFullscreen() : (el.requestFullscreen?.() || el.webkitRequestFullscreen?.()); };
+
+let lastBlob = null;
+function toast(msg, blob) {
+  const t = $('toast'); t.hidden = false; t.innerHTML = '';
+  if (blob) { const url = URL.createObjectURL(blob), isVid = blob.type.startsWith('video');
+    const m = document.createElement(isVid ? 'video' : 'img'); m.src = url; if (isVid) { m.muted = true; m.loop = true; m.autoplay = true; m.playsInline = true; } t.appendChild(m);
+    const a = document.createElement('a'); a.className = 'btn'; a.href = url; a.download = 'tryon-' + Date.now() + (isVid ? (blob.type.includes('mp4') ? '.mp4' : '.webm') : '.jpg'); a.textContent = 'Save'; t.appendChild(a);
+    if (navigator.canShare?.({ files: [new File([blob], a.download, { type: blob.type })] })) { const s = document.createElement('button'); s.className = 'btn'; s.textContent = 'Share'; s.onclick = share; t.appendChild(s); } }
+  else { const s = document.createElement('span'); s.textContent = msg; s.style.padding = '4px 8px'; t.appendChild(s); }
+  clearTimeout(toast._t); toast._t = setTimeout(() => (t.hidden = true), blob ? 9000 : 3500);
+}
+async function share() {
+  if (!lastBlob) return; const ext = lastBlob.type.includes('video') ? 'mp4' : 'jpg', f = new File([lastBlob], 'tryon.' + ext, { type: lastBlob.type });
+  try { if (navigator.canShare?.({ files: [f] })) await navigator.share({ files: [f], title: 'My try-on' }); else toast('Sharing isn’t supported here — use Save.'); } catch {}
+}
+$('btnShot').onclick = async () => { lastBlob = await engine.capture(); toast('', lastBlob); post('tryon:photo', { size: lastBlob.size }); };
+$('btnShare').onclick = async () => { if (!lastBlob) lastBlob = await engine.capture(); share(); };
+let recording = false;
+$('btnRecord').onclick = async () => {
+  const b = $('btnRecord');
+  if (!recording) { try { engine.startRecording(); recording = true; b.classList.add('rec'); } catch { toast('Video recording isn’t supported in this browser.'); } }
+  else { recording = false; b.classList.remove('rec'); lastBlob = await engine.stopRecording(); if (lastBlob) toast('', lastBlob); }
+};
+
+/* ---------- debug HUD (?debug=1) ---------- */
+if (qs.get('debug') === '1') { const h = $('hud'); h.hidden = false; setInterval(() => { h.textContent = `${engine.mode} · ${engine.delegate || '-'} · ${engine.stats.fps.toFixed(0)} fps · infer ${engine.stats.infer.toFixed(1)} ms`; }, 500); }
+
+/* ---------- postMessage API for host pages ---------- */
+function post(type, data = {}) { if (window.parent !== window) window.parent.postMessage({ source: 'glass-tryon', type, ...data }, '*'); }
+window.addEventListener('message', async (e) => {
+  const d = e.data; if (!d || typeof d !== 'object' || !String(d.type).startsWith('tryon:')) return;
+  if (d.type === 'tryon:select') { const p = CATALOG.find((x) => x.id === d.sku) || (d.glb && { id: 'ext', name: d.name || 'Frame', glb: d.glb, fit: d.fit, colors: [{ id: 'default', name: 'Default', swatch: '#222' }] }); if (p) { if (!CATALOG.includes(p)) CATALOG.unshift(p); renderCards(); select(p, Math.max(0, p.colors.findIndex((c) => c.id === d.color))); } }
+  if (d.type === 'tryon:start') start();
+  if (d.type === 'tryon:capture') { const b = await engine.capture(); const r = new FileReader(); r.onload = () => e.source?.postMessage({ source: 'glass-tryon', type: 'tryon:captured', dataUrl: r.result }, e.origin === 'null' ? '*' : e.origin); r.readAsDataURL(b); }
+});
+
+/* ---------- boot ---------- */
+renderCards(); renderSwatches(); select(sel.p, sel.c);
+if (qs.get('mode') === 'demo') engine.startDemo(); else if (qs.get('autostart') === '1') start();
+post('tryon:ready', { styles: CATALOG.map((p) => p.id) });
