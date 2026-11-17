@@ -7,8 +7,10 @@
     "postinstall": "node scripts/copy-wasm.mjs",
     "fetch-model": "node scripts/fetch-model.mjs",
     "dev": "vite --host",
-    "build": "vite build",
-    "preview": "vite preview --host"
+    "build": "npm run build:v1 && npm run build:v2",
+    "preview": "vite preview --host",
+    "build:v1": "vite build --mode v1",
+    "build:v2": "vite build --mode v2"
   },
   "dependencies": {
     "@mediapipe/tasks-vision": "^0.10.21",

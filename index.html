@@ -11,6 +11,7 @@
     <main class="stage-col">
       <header class="topbar">
         <div class="brand"><span class="brand-mark" aria-hidden="true"></span><span>Try-On Studio</span></div>
+        <a class="navlink" id="studioLink" href="generator.html" hidden>Frame Studio →</a>
         <div class="status" id="status" hidden><i></i><span id="statusText"></span></div>
       </header>
       <section class="stage" id="stage" aria-label="Try-on preview">
@@ -30,6 +31,7 @@
         <div class="searching" id="searching" hidden>Looking for your face — face the camera in good light</div>
         <div class="toolbar" id="toolbar" hidden>
           <select id="camSelect" aria-label="Camera"></select>
+          <button class="icon" id="btnGlow" aria-label="Skin glow" title="Skin glow"><svg viewBox="0 0 24 24"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8z"/></svg></button>
           <button class="icon" id="btnRecord" aria-label="Record video" title="Record video"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="6"/></svg></button>
           <button class="shutter" id="btnShot" aria-label="Take photo"><span></span></button>
           <button class="icon" id="btnShare" aria-label="Share" title="Share"><svg viewBox="0 0 24 24"><path d="M12 3v12m0-12L8 7m4-4l4 4M5 12v7h14v-7"/></svg></button>
@@ -40,18 +42,20 @@
     </main>
 
     <aside class="panel" id="panel">
-      <div class="panel-head"><h2>Frames</h2><span class="count" id="count"></span></div>
+      <div class="cats" role="tablist" aria-label="Category"><button class="cat on" id="catGlasses" role="tab" aria-selected="true">Glasses</button><button class="cat" id="catNeck" role="tab" aria-selected="false">Necklaces</button></div>
+      <div class="panel-head"><h2 id="panelTitle">Frames</h2><span class="count" id="count"></span></div>
       <div class="cards" id="cards" role="listbox" aria-label="Frames"></div>
-      <div class="group"><div class="label">Colour <b id="colorName"></b></div><div class="swatches" id="swatches"></div></div>
+      <div class="group" id="colorGroup"><div class="label">Colour <b id="colorName"></b></div><div class="swatches" id="swatches"></div></div>
       <details class="group adj" open>
         <summary>Fit &amp; quality</summary>
-        <label>Size <input type="range" id="fitScale" min="0.86" max="1.1" step="0.005" value="0.97"></label>
-        <label>Height <input type="range" id="fitY" min="-0.7" max="0.7" step="0.02" value="0"></label>
-        <label>Depth <input type="range" id="fitZ" min="-0.6" max="0.6" step="0.02" value="0"></label>
+        <label>Size <input type="range" id="fitScale" min="0.78" max="1.1" step="0.005" value="0.92"></label>
+        <label>Height <input type="range" id="fitY" min="-1" max="0.8" step="0.02" value="-0.2"></label>
+        <label>Depth <input type="range" id="fitZ" min="-1" max="0.6" step="0.02" value="-0.25"></label>
         <label>Tracking
-          <select id="smoothing"><option value="smooth">Extra smooth</option><option value="balanced" selected>Balanced</option><option value="responsive">Fast response</option></select>
+          <select id="smoothing"><option value="smooth" selected>Extra smooth</option><option value="balanced">Balanced</option><option value="responsive">Fast response</option></select>
         </label>
-        <label class="check"><input type="checkbox" id="shadows" checked> Soft shadows on skin</label>
+        <label>Skin glow <input type="range" id="glow" min="0" max="1" step="0.05" value="0.6"></label>
+        <label class="check"><input type="checkbox" id="shadows"> Soft shadows on skin</label>
       </details>
     </aside>
   </div>

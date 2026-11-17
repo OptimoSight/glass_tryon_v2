@@ -1,0 +1,27 @@
+plugins = []
+headers = []
+redirects = []
+
+[functions]
+
+[functions."*"]
+
+[build]
+publish = "/home/pranab/OS/Optimosight_29_10_26/glass-tryon-v2/dist"
+publishOrigin = "ui"
+commandOrigin = "ui"
+command = "npm run build:v1"
+
+[build.environment]
+
+[build.processing]
+
+[build.processing.css]
+
+[build.processing.html]
+
+[build.processing.images]
+
+[build.processing.js]
+
+[build.services]

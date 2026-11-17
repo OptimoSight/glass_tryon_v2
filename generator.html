@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>Frame Studio — photo to 3D glasses</title>
+</head>
+<body class="studio">
+  <div class="app" id="app">
+    <main class="stage-col">
+      <header class="topbar">
+        <div class="brand"><span class="brand-mark" aria-hidden="true"></span><span>Frame Studio</span></div>
+        <a class="navlink" href="index.html" id="backLink">← Try-on</a>
+      </header>
+      <section class="stage" id="stage" aria-label="3D preview">
+        <div class="stage-inner" id="stageInner"></div>
+        <div class="overlay" id="empty"><h1>Photo in, 3D frame out.</h1><p>Drop a front photo of the glasses on a plain, evenly lit background. You get a try-on-ready .glb in seconds.</p></div>
+        <div class="toolbar" id="rotBar" hidden>
+          <label class="rot">Rotate <input type="range" id="rot" min="-70" max="70" value="0"></label>
+          <button class="icon" id="rotAuto" title="Auto rotate" aria-label="Auto rotate"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5"/></svg></button>
+        </div>
+      </section>
+    </main>
+    <aside class="panel" id="panel">
+      <div class="panel-head"><h2>New frame</h2><span class="count" id="modeBadge"></span></div>
+      <label class="drop" id="drop" for="file"><b>Drop photo</b> or click to choose<small>Front view · plain background · whole frame visible</small><input type="file" id="file" accept="image/*" hidden></label>
+      <canvas id="viz" hidden aria-label="Photo analysis"></canvas>
+      <div class="msgs" id="msgs" role="status"></div>
+      <div class="fields">
+        <label>Name <input id="fName" value="New frame"></label>
+        <label>Price <input id="fPrice" placeholder="$120"></label>
+        <label>Lens width (mm) <input id="fLens" type="number" min="30" max="70" placeholder="52"></label>
+        <label>Bridge (mm) <input id="fBridge" type="number" min="8" max="30" placeholder="18"></label>
+        <label>Temple (mm) <input id="fTemple" type="number" min="110" max="165" placeholder="140"></label>
+        <label>Frame width (mm) <input id="fFrame" type="number" min="100" max="170" placeholder="optional"></label>
+      </div>
+      <p class="hint">Sizes are printed inside the arm, e.g. <b>52□18-140</b> = lens · bridge · temple. Adding the total frame width makes the scale most exact.</p>
+      <div class="fields">
+        <label>Frame type <select id="fKind"><option value="auto">Auto</option><option value="acetate">Plastic</option><option value="metal">Metal</option></select></label>
+        <label>Lens <select id="fLensType"><option value="auto">Auto</option><option value="clear">Clear</option><option value="tinted">Tinted</option><option value="mirror">Mirror</option></select></label>
+        <label>Frame colour <span style="display:flex;gap:8px;align-items:center"><input type="color" id="fColor" value="#222222" style="width:44px;height:30px;padding:0"><button type="button" id="fColorAuto" class="ghost" style="font-size:12px">Auto from photo</button></span></label>
+        <label>Photo texture <select id="fTex"><option value="auto">Auto</option><option value="on">Use photo</option><option value="off">Flat colour</option></select></label>
+      </div>
+      <details class="adj"><summary>Fine-tune detection</summary>
+        <label>Background sensitivity <input type="range" id="fSens" min="0.5" max="1.8" step="0.05" value="1"></label>
+        <label>Rim thickness % <input type="range" id="fRim" min="2" max="18" step="0.5" value="10"></label>
+        <p class="hint">Rim thickness only matters for tinted/dark lenses, where the lens edge must be inferred.</p>
+      </details>
+      <div class="actions">
+        <button class="btn solid" id="btnSave" disabled>Save to library</button>
+        <button class="btn line" id="btnGlb" disabled>Download .glb</button>
+        <a class="btn line" id="btnLive" href="index.html" hidden>Try it live →</a>
+      </div>
+    </aside>
+  </div>
+  <script type="module" src="/src/studio/studio.js"></script>
+</body>
+</html>

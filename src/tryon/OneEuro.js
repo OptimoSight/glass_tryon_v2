@@ -43,21 +43,25 @@ export class OneEuroQuat {
 }
 
 export const SMOOTHING = {
-  // minCutoff (Hz) = stillness smoothing, beta = speed responsiveness
-  smooth:     { pos: { minCutoff: 0.55, beta: 0.45 }, rot: { minCutoff: 0.8, beta: 2.2 }, scale: { minCutoff: 0.25, beta: 0.05 } },
-  balanced:   { pos: { minCutoff: 0.65, beta: 0.55 }, rot: { minCutoff: 0.95, beta: 2.6 }, scale: { minCutoff: 0.3, beta: 0.06 } },
-  responsive: { pos: { minCutoff: 1.8,  beta: 1.2  }, rot: { minCutoff: 2.5, beta: 4.5 }, scale: { minCutoff: 0.8,  beta: 0.15 } },
+  // minCutoff (Hz) = stillness smoothing, beta = speed responsiveness. xy = sideways/vertical, z = depth (the noisiest axis)
+  smooth:     { xy: { minCutoff: 0.5, beta: 0.7 }, z: { minCutoff: 0.15, beta: 0.1 }, rot: { minCutoff: 0.4, beta: 1.8 }, scale: { minCutoff: 0.08, beta: 0.02 } },
+  balanced:   { xy: { minCutoff: 1.0, beta: 1.0 }, z: { minCutoff: 0.5, beta: 0.3 },  rot: { minCutoff: 0.95, beta: 2.6 }, scale: { minCutoff: 0.3, beta: 0.06 } },
+  responsive: { xy: { minCutoff: 2.2, beta: 1.5 }, z: { minCutoff: 1.2, beta: 0.6 }, rot: { minCutoff: 2.5, beta: 4.5 }, scale: { minCutoff: 0.8, beta: 0.15 } },
 };
 
-/** Filters a face pose {p:Vector3,q:Quaternion,s:number}; rejects single-frame tracking pops. */
+/**
+ * Filters a face pose {p,q,s}; rejects single-frame tracking pops.
+ * The position is filtered at the *glasses anchor* (the point on the nose bridge), not at the head pivot: the glasses sit ~6 cm in
+ * front of the pivot, so any rotation lag would otherwise swing them sideways and the pads would "swim" over the nose.
+ */
 export class PoseFilter {
-  constructor(preset = 'balanced') { this.setPreset(preset); }
+  constructor(preset = 'balanced', anchor = new THREE.Vector3(0, 3, 6)) { this.anchor = anchor.clone(); this.setPreset(preset); }
   setPreset(name) {
     const c = SMOOTHING[name] || SMOOTHING.balanced;
-    this.fp = new OneEuroVec(3, c.pos); this.fq = new OneEuroQuat(c.rot); this.fs = new OneEuroVec(1, c.scale);
+    this.fxy = new OneEuroVec(2, c.xy); this.fz = new OneEuroVec(1, c.z); this.fq = new OneEuroQuat(c.rot); this.fs = new OneEuroVec(1, c.scale);
     this.last = null; this.rejects = 0;
   }
-  reset() { this.fp.reset(); this.fq.reset(); this.fs.reset(); this.last = null; this.rejects = 0; }
+  reset() { this.fxy.reset(); this.fz.reset(); this.fq.reset(); this.fs.reset(); this.last = null; this.rejects = 0; }
   filter(p, q, s, t) {
     if (this.last) {
       const jump = p.distanceTo(this.last.p);
@@ -65,8 +69,11 @@ export class PoseFilter {
       if ((jump > 3.5 || turn > 22) && this.rejects < 2) { this.rejects++; return this.last; }
     }
     this.rejects = 0;
-    const fp = this.fp.filter([p.x, p.y, p.z], t);
-    const out = { p: new THREE.Vector3(fp[0], fp[1], fp[2]), q: this.fq.filter(q, t), s: this.fs.filter([s], t)[0] };
+    const raw = this.anchor.clone().multiplyScalar(s).applyQuaternion(q).add(p);   // anchor in camera space
+    const xy = this.fxy.filter([raw.x, raw.y], t), z = this.fz.filter([raw.z], t)[0];
+    const fq = this.fq.filter(q, t), fs = this.fs.filter([s], t)[0];
+    const pivot = new THREE.Vector3(xy[0], xy[1], z).sub(this.anchor.clone().multiplyScalar(fs).applyQuaternion(fq));
+    const out = { p: pivot, q: fq, s: fs };
     this.last = out;
     return out;
   }
