@@ -16,8 +16,8 @@ const REMOTE_MODEL = 'https://storage.googleapis.com/mediapipe-models/face_landm
 const MP_FOV = 63, DEFAULT_ANCHOR = new THREE.Vector3(0, 3.0, 6.05);
 /** Default fit (cm / scale) — tuned from live-camera feedback: a bit smaller, lower and closer to the face than the raw anchor. */
 // Default fit of the glasses (Size / Height / Depth sliders). Different for a still photo and for the live camera - edit the numbers here.
-export const FIT_PHOTO = { scale: 1.0, y: -0.40, z: -0.70 };   // still picture
-export const FIT_LIVE = { scale: 1.0, y: 0.30, z: -0.70 };     // live camera
+export const FIT_PHOTO = { scale: 1.05, y: -0.30, z: -0.70 };   // still picture
+export const FIT_LIVE = { scale: 1.05, y: 0.20, z: -0.70 };     // live camera
 export const FIT_DEFAULT = FIT_LIVE;
 // Phones, live camera: 'whole' = show the camera's WHOLE picture (no zoom / no crop) with a blurred copy filling the rest of the screen; 'cover' = crop to fill the screen (zooms in).
 export const MOBILE_LIVE = 'cover';
