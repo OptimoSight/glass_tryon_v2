@@ -19,9 +19,12 @@ const engine = new TryOnEngine({ container: $('stageInner'), base: import.meta.e
 engine.onFit = (f) => { $('fitScale').value = f.scale; $('fitY').value = f.y; $('fitZ').value = f.z; };   // sliders follow the default of the source (photo / live)
 window.__tryon = engine;
 // phones: camera fills the screen, frame picker floats over the bottom
-const mq = matchMedia('(max-width: 860px)'); const applyMq = () => engine.setFitMode(mq.matches && !embed ? 'cover' : 'contain'); mq.addEventListener?.('change', applyMq); applyMq();
+const mq = matchMedia('(max-width: 860px)'); const applyMq = () => { engine.setFitMode(mq.matches && !embed ? 'cover' : 'contain');
+  const tb = $('toolbar'), phone = mq.matches && !embed;   // on phones the buttons sit inside the bottom sheet, never over the picture
+  if (phone && !tb.classList.contains('in-sheet')) { $('panel').prepend(tb); tb.classList.add('in-sheet'); }
+  else if (!phone && tb.classList.contains('in-sheet')) { $('stageInner').parentElement.appendChild(tb); tb.classList.remove('in-sheet'); } }; mq.addEventListener?.('change', applyMq); applyMq();
 $('glow').value = BEAUTY_DEFAULT; $('fitScale').value = FIT_DEFAULT.scale; $('fitY').value = FIT_DEFAULT.y; $('fitZ').value = FIT_DEFAULT.z;
-new ResizeObserver(() => document.documentElement.style.setProperty('--sheet', $('panel').offsetHeight + 'px')).observe($('panel'));
+new ResizeObserver(() => { document.documentElement.style.setProperty('--sheet', $('panel').offsetHeight + 'px'); dispatchEvent(new Event('sheetchange')); }).observe($('panel'));
 const thumb = (() => { try { return makeThumbnailer(); } catch { return null; } })();
 const sel = { p: CATALOG.find((p) => p.id === qs.get('sku')) || CATALOG[0], c: 0 };
 sel.c = Math.max(0, sel.p.colors.findIndex((c) => c.id === qs.get('color')));
@@ -129,14 +132,29 @@ $('btnFull').onclick = () => { const el = $('stage'); document.fullscreenElement
 
 let lastBlob = null;
 function toast(msg, blob) {
+  if (blob) return showResult(blob);
   const t = $('toast'); t.hidden = false; t.innerHTML = '';
-  if (blob) { const url = URL.createObjectURL(blob), isVid = blob.type.startsWith('video');
-    const m = document.createElement(isVid ? 'video' : 'img'); m.src = url; if (isVid) { m.muted = true; m.loop = true; m.autoplay = true; m.playsInline = true; } t.appendChild(m);
-    const a = document.createElement('a'); a.className = 'btn'; a.href = url; a.download = 'tryon-' + Date.now() + (isVid ? (blob.type.includes('mp4') ? '.mp4' : '.webm') : '.jpg'); a.textContent = 'Save'; t.appendChild(a);
-    if (navigator.canShare?.({ files: [new File([blob], a.download, { type: blob.type })] })) { const s = document.createElement('button'); s.className = 'btn'; s.textContent = 'Share'; s.onclick = share; t.appendChild(s); } }
-  else { const s = document.createElement('span'); s.textContent = msg; s.style.padding = '4px 8px'; t.appendChild(s); }
-  clearTimeout(toast._t); toast._t = setTimeout(() => (t.hidden = true), blob ? 9000 : 3500);
+  const s = document.createElement('span'); s.textContent = msg; s.style.padding = '4px 8px'; t.appendChild(s);
+  clearTimeout(toast._t); toast._t = setTimeout(() => (t.hidden = true), 3500);
 }
+/** Full-screen preview of a photo / recorded video with a close (✕) button, Save and Share. */
+function showResult(blob) {
+  closeResult(); const url = URL.createObjectURL(blob), isVid = blob.type.startsWith('video');
+  const r = document.createElement('div'); r.className = 'result'; r.id = 'result';
+  const m = document.createElement(isVid ? 'video' : 'img'); m.src = url;
+  if (isVid) { m.muted = true; m.loop = true; m.autoplay = true; m.playsInline = true; m.setAttribute('playsinline', ''); m.controls = true; m.play?.().catch(() => {}); }
+  const x = document.createElement('button'); x.className = 'x'; x.type = 'button'; x.setAttribute('aria-label', 'Close'); x.textContent = '✕'; x.onclick = closeResult;
+  const bar = document.createElement('div'); bar.className = 'bar';
+  const a = document.createElement('a'); a.className = 'btn'; a.href = url; a.download = 'tryon-' + Date.now() + (isVid ? (blob.type.includes('mp4') ? '.mp4' : '.webm') : '.jpg'); a.textContent = 'Save'; bar.appendChild(a);
+  if (navigator.canShare?.({ files: [new File([blob], a.download, { type: blob.type })] })) { const s = document.createElement('button'); s.className = 'btn'; s.type = 'button'; s.textContent = 'Share'; s.onclick = share; bar.appendChild(s); }
+  const c = document.createElement('button'); c.className = 'btn'; c.type = 'button'; c.textContent = 'Close'; c.style.background = 'rgba(255,255,255,.18)'; c.style.color = '#fff'; c.onclick = closeResult; bar.appendChild(c);
+  r.append(m, x, bar); document.body.appendChild(r); r._url = url;
+}
+function closeResult() { const r = $('result'); if (r) { try { URL.revokeObjectURL(r._url); } catch {} r.remove(); } }
+addEventListener('keydown', (e) => { if (e.key === 'Escape') closeResult(); });
+const adjToggle = (on) => { const pn = $('panel'); if (on) { pn.style.height = pn.offsetHeight + 'px'; pn.style.overflowY = 'auto'; } else { pn.style.height = ''; pn.style.overflowY = ''; } document.body.classList.toggle('adj-open', on); };
+$('btnAdj').onclick = () => adjToggle(!document.body.classList.contains('adj-open'));
+$('adjX').onclick = (e) => { e.preventDefault(); e.stopPropagation(); adjToggle(false); };
 async function share() {
   if (!lastBlob) return; const ext = lastBlob.type.includes('video') ? 'mp4' : 'jpg', f = new File([lastBlob], 'tryon.' + ext, { type: lastBlob.type });
   try { if (navigator.canShare?.({ files: [f] })) await navigator.share({ files: [f], title: 'My try-on' }); else toast('Sharing isn’t supported here — use Save.'); } catch {}

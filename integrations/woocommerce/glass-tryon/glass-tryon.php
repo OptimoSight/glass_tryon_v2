@@ -33,7 +33,7 @@ add_shortcode('glass_tryon', function ($atts) {
 add_action('woocommerce_product_options_general_product_data', function () {
     echo '<div class="options_group">';
     woocommerce_wp_text_input(['id' => '_gt_glb', 'label' => __('Try-on model (GLB URL)', 'glass-tryon'), 'desc_tip' => true, 'description' => __('Leave empty to disable the try-on button, or use a style id below.', 'glass-tryon')]);
-    woocommerce_wp_text_input(['id' => '_gt_sku', 'label' => __('Try-on style id', 'glass-tryon'), 'desc_tip' => true, 'description' => __('wayfarer, round, aviator, cateye, rect', 'glass-tryon')]);
+    woocommerce_wp_text_input(['id' => '_gt_sku', 'label' => __('Try-on style id', 'glass-tryon'), 'desc_tip' => true, 'description' => __('wayfarer, bold, round, aviator, club, panto, scholar, octagon, diva, oval', 'glass-tryon')]);
     echo '</div>';
 });
 add_action('woocommerce_process_product_meta', function ($id) {

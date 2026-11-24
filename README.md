@@ -177,3 +177,6 @@ The engine applies the right one whenever a photo is loaded or the camera starts
 
 ## Phones, live camera: no zoom
 `MOBILE_LIVE = 'whole'` (top of `TryOnEngine.js`): the camera's whole 3:4 picture is shown un-cropped, mirrored like the selfie camera, and a blurred copy of the same camera fills the rest of the screen. Set it to `'cover'` to go back to cropping the picture to fill the screen (zooms in).
+
+## Phones: clean picture
+The camera / photo fills the whole screen. Nothing floats over it: brand + status are hidden, and the toolbar (glow, record, shutter, share) sits inside the bottom frame sheet. `MOBILE_LIVE = 'cover'` (9:16 camera request, fills the screen with the smallest possible crop); `'whole'` is the un-cropped blurred-fill variant.

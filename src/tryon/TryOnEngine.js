@@ -17,10 +17,10 @@ const MP_FOV = 63, DEFAULT_ANCHOR = new THREE.Vector3(0, 3.0, 6.05);
 /** Default fit (cm / scale) — tuned from live-camera feedback: a bit smaller, lower and closer to the face than the raw anchor. */
 // Default fit of the glasses (Size / Height / Depth sliders). Different for a still photo and for the live camera - edit the numbers here.
 export const FIT_PHOTO = { scale: 1.0, y: -0.40, z: -0.70 };   // still picture
-export const FIT_LIVE = { scale: 1.0, y: -0.25, z: -0.70 };     // live camera
+export const FIT_LIVE = { scale: 1.0, y: 0.30, z: -0.70 };     // live camera
 export const FIT_DEFAULT = FIT_LIVE;
 // Phones, live camera: 'whole' = show the camera's WHOLE picture (no zoom / no crop) with a blurred copy filling the rest of the screen; 'cover' = crop to fill the screen (zooms in).
-export const MOBILE_LIVE = 'whole';
+export const MOBILE_LIVE = 'cover';
 // Ear anchors, head-local cm (origin between the pupils, +x right, +y up, +z to camera) - from OptimoSight/glass_tryon head-model.js
 const EAR = { tragion: [7.0, -1.8, -9.6], earTop: [0.2, 2.4, -0.9], REF_W: 15.3, bendDrop: 0.8, bendBack: 1.4, sag: 0.022, clearance: 0.25 };
 const EYE_C = [0, 2.7, 4.3];   // head-local origin in canonical face space
@@ -44,7 +44,7 @@ export class TryOnEngine {
     this.poseFilter = new PoseFilter(this.smoothing, DEFAULT_ANCHOR); this.light = new LightEstimator();
     this._glbCache = new Map(); this._current = null;
     this._initThree();
-    this._ro = new ResizeObserver(() => this.resize()); this._ro.observe(container);
+    this._ro = new ResizeObserver(() => this.resize()); this._ro.observe(container); addEventListener('sheetchange', () => this.resize());
     this._raf = requestAnimationFrame(this._loop);
   }
 
@@ -141,7 +141,9 @@ export class TryOnEngine {
     this._fillShow(whole);
     if (this.fitMode === 'cover' && !whole) {
       // Phones: the picture (live or still) ALWAYS fills the whole screen. Stills are panned so the face stays in view; live stays centred.
-      const vw = Math.max(cw, ch * ar), vh = vw / ar; let px = 0, py = 0;
+      // Live camera: size the picture to the part of the screen ABOVE the bottom sheet (so it is not zoomed in), top-aligned; the sheet hides the rest.
+      const live = this.mode === 'camera', sheet = live ? (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sheet')) || 0) : 0;
+      const vw = Math.max(cw, (ch - sheet) * ar), vh = vw / ar; let px = 0, py = live ? (vh - ch) / 2 : 0;
       if (this.mode === 'photo' && this._faceC) {
         const L = Math.min(0, Math.max(cw - vw, cw / 2 - this._faceC.x * vw)), T = Math.min(0, Math.max(ch - vh, ch * (this.category === "necklace" ? 0.27 : 0.4) - this._faceC.y * vh));
         px = L + vw / 2 - cw / 2; py = T + vh / 2 - ch / 2;
@@ -204,7 +206,7 @@ export class TryOnEngine {
     await this._setRunningMode('VIDEO');
     this.onState({ status: 'loading', message: 'Starting camera…' });
     const portrait = innerHeight > innerWidth;
-    const size = portrait ? (MOBILE_LIVE === 'whole' ? { width: { ideal: 1080 }, height: { ideal: 1440 }, aspectRatio: { ideal: 0.75 } } : { width: { ideal: 720 }, height: { ideal: 1280 }, aspectRatio: { ideal: Math.min(0.75, Math.max(0.5625, innerWidth / innerHeight)) } }) : { width: { ideal: 1280 }, height: { ideal: 720 } };
+    const size = portrait ? ({ width: { ideal: 1080 }, height: { ideal: 1440 }, aspectRatio: { ideal: 0.75 } }) : { width: { ideal: 1280 }, height: { ideal: 720 } };
     const dev = deviceId ? { deviceId: { exact: deviceId } } : { facingMode: 'user' };
     // Preferred -> relaxed -> bare. Never *require* a frame rate/size: many webcams cap at 15-30 fps or 640x480.
     const attempts = [{ ...size, frameRate: { ideal: 60 }, ...dev }, { ...size, ...dev }, dev, {}];
@@ -541,9 +543,11 @@ export class TryOnEngine {
 
   /* ---------------- capture / record ---------------- */
   _compose(target) {
-    const c = target || document.createElement('canvas'), w = this.canvas.width, h = this.canvas.height;
-    if (c.width !== w) { c.width = w; c.height = h; }
-    const x = c.getContext('2d'); x.save(); if (this.mirror) { x.translate(w, 0); x.scale(-1, 1); } x.drawImage(this.canvas, 0, 0); x.restore(); return c;
+    // Phones: the canvas is taller than the camera picture (a blurred filler sits under the bottom sheet) - saved photos/videos keep only the real picture.
+    const r = this._rect, keep = this.mode === 'camera' && r && r.vh < r.ch ? r.vh / r.ch : 1;
+    const c = target || document.createElement('canvas'), w = this.canvas.width, sh = Math.round(this.canvas.height * keep) & ~1, h = sh;
+    if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
+    const x = c.getContext('2d'); x.save(); if (this.mirror) { x.translate(w, 0); x.scale(-1, 1); } x.drawImage(this.canvas, 0, 0, w, sh, 0, 0, w, h); x.restore(); return c;
   }
   async capture(type = 'image/jpeg') {
     this._render(); const c = this._compose();

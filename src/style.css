@@ -101,3 +101,33 @@ button, select, input { font: inherit; color: inherit; }
 .cats { display: none !important; } /* necklaces paused */
 
 .card { position: relative; } .card .del { position: absolute; top: 6px; right: 6px; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font-size: 11px; background: rgba(0,0,0,.55); color: #fff; cursor: pointer; } .card .del:hover { background: #b3261e; }
+
+/* phones: nothing floats over the picture - brand/status hidden, the toolbar lives inside the bottom sheet */
+@media (max-width: 860px) {
+  body:not(.studio):not(.embed) .topbar { display: none; }
+  body:not(.studio):not(.embed) #btnFull { display: none; }
+  body:not(.studio):not(.embed) .toolbar.in-sheet { position: static; transform: none; left: auto; bottom: auto; max-width: none; width: 100%; justify-content: center; gap: 14px; padding: 0 0 4px; background: none; backdrop-filter: none; -webkit-backdrop-filter: none; box-shadow: none; border-radius: 0; }
+  body:not(.studio):not(.embed) .toolbar.in-sheet .icon { width: 42px; height: 42px; background: rgba(255,255,255,.12); }
+  body:not(.studio):not(.embed) .toolbar.in-sheet .shutter { width: 56px; height: 56px; }
+  body:not(.studio):not(.embed) .searching { top: calc(env(safe-area-inset-top) + 14px); }
+}
+#btnAdj, .adj-x { display: none; }
+.result { position: fixed; inset: 0; z-index: 30; background: #000; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.result > img, .result > video { flex: 1; min-height: 0; width: 100%; object-fit: contain; background: #000; }
+.result .bar { display: flex; gap: 12px; justify-content: center; padding: 14px 16px calc(14px + env(safe-area-inset-bottom)); width: 100%; background: #000; }
+.result .bar .btn { padding: 12px 26px; border-radius: 99px; font-size: 15px; background: var(--accent); color: var(--accent-ink); text-decoration: none; border: 0; }
+.result .x { position: absolute; top: calc(env(safe-area-inset-top) + 12px); right: 12px; width: 44px; height: 44px; border-radius: 50%; border: 0; background: rgba(255,255,255,.22); color: #fff; font-size: 22px; line-height: 1; z-index: 2; backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+@media (max-width: 860px) {
+  body:not(.studio):not(.embed) .toolbar.in-sheet .icon { background: rgba(127,127,127,.28); color: var(--ink); }
+  body:not(.studio):not(.embed) .toolbar.in-sheet .icon svg { stroke: var(--ink); }
+  body:not(.studio):not(.embed) .toolbar.in-sheet .icon.on, body:not(.studio):not(.embed) .toolbar.in-sheet #btnGlow.on { background: #e8c872; }
+  body:not(.studio):not(.embed) .toolbar.in-sheet #btnGlow.on svg { stroke: #1b1b1e; }
+  body:not(.studio):not(.embed) .toolbar.in-sheet .icon.rec { background: #e5323b; } body:not(.studio):not(.embed) .toolbar.in-sheet .icon.rec svg { stroke: #fff; fill: #fff; }
+  body:not(.studio):not(.embed) #btnAdj { display: grid; }
+  body:not(.studio):not(.embed).adj-open .panel > :not(.adj) { display: none !important; }
+  body:not(.studio):not(.embed).adj-open .adj { display: grid; position: static; align-content: start; overflow-y: auto; padding: 4px 4px 2px; gap: 12px; }
+  body:not(.studio):not(.embed).adj-open .adj summary { list-style: none; display: flex; justify-content: space-between; align-items: center; pointer-events: none; }
+  body:not(.studio):not(.embed).adj-open .adj summary::-webkit-details-marker { display: none; }
+  body:not(.studio):not(.embed) .adj-x { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; border: 0; background: rgba(127,127,127,.28); color: var(--ink); pointer-events: auto; font-size: 15px; }
+  body:not(.studio):not(.embed).adj-open #btnAdj { background: #e8c872; } body:not(.studio):not(.embed).adj-open #btnAdj svg { stroke: #1b1b1e; }
+}
