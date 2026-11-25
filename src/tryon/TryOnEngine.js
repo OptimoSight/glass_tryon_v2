@@ -16,8 +16,10 @@ const REMOTE_MODEL = 'https://storage.googleapis.com/mediapipe-models/face_landm
 const MP_FOV = 63, DEFAULT_ANCHOR = new THREE.Vector3(0, 3.0, 6.05);
 /** Default fit (cm / scale) — tuned from live-camera feedback: a bit smaller, lower and closer to the face than the raw anchor. */
 // Default fit of the glasses (Size / Height / Depth sliders). Different for a still photo and for the live camera - edit the numbers here.
-export const FIT_PHOTO = { scale: 1.05, y: -0.30, z: -0.70 };   // still picture
-export const FIT_LIVE = { scale: 1.05, y: 0.20, z: -0.70 };     // live camera
+export const FIT_PHOTO = { scale: 0.93, y: -0.30, z: -0.70 };   // still picture
+export const FIT_LIVE = { scale: 1.05, y: -0.25, z: -0.70 };     // live camera
+export const FIT_LIVE_MOBILE = { scale: 0.93, y: -0.30, z: -0.50 }; // live camera on a PHONE (more negative y = glasses sit lower; tune this one only)
+const isPhone = () => innerWidth <= 860 && !!matchMedia?.('(pointer: coarse)').matches;
 export const FIT_DEFAULT = FIT_LIVE;
 // Phones, live camera: 'whole' = show the camera's WHOLE picture (no zoom / no crop) with a blurred copy filling the rest of the screen; 'cover' = crop to fill the screen (zooms in).
 export const MOBILE_LIVE = 'cover';
@@ -453,7 +455,7 @@ export class TryOnEngine {
   }
   _dispose(g) { g.traverse((o) => { if (o.isMesh) { o.geometry?.dispose(); (Array.isArray(o.material) ? o.material : [o.material]).forEach((m) => m?.dispose?.()); } }); }
   /** Reset Size/Height/Depth to the default of the current source ('photo' | 'live') and tell the UI. */
-  _setFitDefault(kind) { this.fit = { ...(kind === 'photo' ? FIT_PHOTO : FIT_LIVE) }; if (this.category !== 'necklace') this.onFit?.({ ...this.fit }); this._applyFit(); }
+  _setFitDefault(kind) { this.fit = { ...(kind === 'photo' ? FIT_PHOTO : isPhone() ? FIT_LIVE_MOBILE : FIT_LIVE) }; if (this.category !== 'necklace') this.onFit?.({ ...this.fit }); this._applyFit(); }
   setFit(f) { Object.assign(this.fit, f); this._applyFit(); this._dirty = true; }
   _applyFit() {
     const b = this._baseFit || {}, s = this.fit.scale * (b.scale ?? 1);

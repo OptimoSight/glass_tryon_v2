@@ -3,3 +3,6 @@ dist
 .DS_Store
 public/models/*.task
 public/wasm
+
+# Local Netlify folder
+.netlify
