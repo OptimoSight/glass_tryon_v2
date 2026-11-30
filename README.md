@@ -179,4 +179,9 @@ The engine applies the right one whenever a photo is loaded or the camera starts
 `MOBILE_LIVE = 'whole'` (top of `TryOnEngine.js`): the camera's whole 3:4 picture is shown un-cropped, mirrored like the selfie camera, and a blurred copy of the same camera fills the rest of the screen. Set it to `'cover'` to go back to cropping the picture to fill the screen (zooms in).
 
 ## Phones: clean picture
-The camera / photo fills the whole screen. Nothing floats over it: brand + status are hidden, and the toolbar (glow, record, shutter, share) sits inside the bottom frame sheet. `MOBILE_LIVE = 'cover'` (9:16 camera request, fills the screen with the smallest possible crop); `'whole'` is the un-cropped blurred-fill variant.
+The camera / photo fills the whole screen. Nothing floats over it: brand + status are hidden, and the toolbar (glow, record, shutter, share) sits inside the bottom frame sheet. `MOBILE_LIVE = 'cover'`: the camera is requested at its full 3:4 view and sized to the area above the bottom sheet (no zoom), with a blurred filler under the sheet; `'whole'` is the un-cropped blurred-fill variant. Phone-only live fit defaults live in `FIT_LIVE_MOBILE` (desktop uses `FIT_LIVE`).
+
+## Demo shop (for gig videos / client demos)
+`public/demo-shop/index.html` is a small fake store ("Demo Optics") whose **Try on virtually** buttons use the real embed script (`../embed.js`).
+After `npm run build` + deploy it lives at `https://YOUR-HOST/demo-shop/`. Record it on your phone: tap a product's Try on virtually -> the
+live try-on opens full screen -> close (x) -> Add to cart. On phones (<=640px) `embed.js` now opens the pop-up full screen with the normal phone layout (`phone=1`).

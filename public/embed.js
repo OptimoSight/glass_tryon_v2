@@ -8,14 +8,14 @@
   var BASE = new URL('.', script.src).href;
   function url(o) {
     var q = new URLSearchParams({ embed: '1' });
-    ['sku', 'color', 'glb', 'name', 'scale', 'y', 'z', 'theme', 'ui'].forEach(function (k) { if (o[k] != null && o[k] !== '') q.set(k, o[k]); });
+    ['sku', 'color', 'glb', 'name', 'scale', 'y', 'z', 'theme', 'ui', 'phone'].forEach(function (k) { if (o[k] != null && o[k] !== '') q.set(k, o[k]); });
     if (o.autostart !== false) q.set('autostart', '1');
     return (o.base || BASE) + 'index.html?' + q.toString();
   }
   function frame(o) {
     var f = d.createElement('iframe');
     f.src = url(o); f.title = 'Virtual try-on'; f.allow = 'camera; fullscreen; autoplay'; f.loading = 'lazy';
-    f.style.cssText = 'border:0;width:100%;height:100%;display:block;background:#15161a;border-radius:' + (o.radius == null ? '12px' : o.radius);
+    f.style.cssText = 'border:0;width:100%;height:100%;display:block;background:#15161a;border-radius:' + (o.phone ? '0' : (o.radius == null ? '12px' : o.radius));
     return f;
   }
   function controller(f) {
@@ -37,12 +37,12 @@
   var TryOn = {
     mount: function (el, o) { o = o || {}; el.innerHTML = ''; var f = frame(o); el.appendChild(f); return controller(f); },
     open: function (o) {
-      o = o || {};
+      o = o || {}; var ph = w.matchMedia && w.matchMedia('(max-width: 640px)').matches; if (ph) o.phone = '1';
       var ov = d.createElement('div');
-      ov.style.cssText = 'position:fixed;inset:0;z-index:2147483000;background:rgba(10,10,14,.72);display:flex;align-items:center;justify-content:center;padding:max(12px,env(safe-area-inset-top)) 12px';
-      var box = d.createElement('div'); box.style.cssText = 'position:relative;width:min(1080px,100%);height:min(760px,100%);border-radius:16px;overflow:hidden;box-shadow:0 30px 80px rgba(0,0,0,.5)';
+      ov.style.cssText = 'position:fixed;top:0;left:0;width:' + (ph ? '100vw' : '100%') + ';height:100%;z-index:2147483000;background:rgba(10,10,14,.72);display:flex;align-items:center;justify-content:center;padding:' + (ph ? '0' : 'max(12px,env(safe-area-inset-top)) 12px') + '';
+      var box = d.createElement('div'); box.style.cssText = ph ? 'position:relative;width:100%;height:100%;overflow:hidden;background:#000' : 'position:relative;width:min(1080px,100%);height:min(760px,100%);border-radius:16px;overflow:hidden;box-shadow:0 30px 80px rgba(0,0,0,.5)';
       var x = d.createElement('button'); x.textContent = '×'; x.setAttribute('aria-label', 'Close try-on');
-      x.style.cssText = 'position:absolute;top:10px;right:10px;z-index:2;width:36px;height:36px;border-radius:50%;border:0;background:rgba(0,0,0,.55);color:#fff;font-size:22px;line-height:1;cursor:pointer';
+      x.style.cssText = 'position:absolute;top:' + (ph ? 'calc(env(safe-area-inset-top) + 10px)' : '10px') + ';right:10px;z-index:2;width:36px;height:36px;border-radius:50%;border:0;background:rgba(0,0,0,.55);color:#fff;font-size:22px;line-height:1;cursor:pointer';
       var f = frame(o); box.appendChild(f); box.appendChild(x); ov.appendChild(box); d.body.appendChild(ov);
       var close = function () { ov.remove(); d.removeEventListener('keydown', esc); }, esc = function (e) { if (e.key === 'Escape') close(); };
       x.onclick = close; ov.addEventListener('click', function (e) { if (e.target === ov) close(); }); d.addEventListener('keydown', esc);
