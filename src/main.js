@@ -8,7 +8,7 @@ import { has } from './edition.js';
 
 const $ = (id) => document.getElementById(id);
 const qs = new URLSearchParams(location.search);
-const embed = qs.get('embed') === '1';
+const inFrame = qs.get('embed') === '1', embed = inFrame && qs.get('phone') !== '1';   // phone=1: the pop-up is full screen on a phone, so use the normal phone layout
 if (embed) { document.body.classList.add('embed'); if (qs.get('ui') === 'none') document.body.classList.add('ui-none'); }
 if (qs.get('theme')) document.documentElement.dataset.theme = qs.get('theme');
 
@@ -185,7 +185,7 @@ window.addEventListener('message', async (e) => {
   if (has.studio) { // v2+: frames made in the Frame Studio live in the browser library
     try { const { libraryCatalog } = await import('./studio/library.js'); const lib = await libraryCatalog(); CATALOG.push(...lib);   // library frames go AFTER the built-in ones and are never auto-selected
       const want = qs.get('lib') && lib.find((p) => p.id === 'lib-' + qs.get('lib')); if (want) { sel.p = want; sel.c = 0; } } catch (e) { console.warn('library unavailable', e); }
-    if (!embed) { const a = $('studioLink'); a.hidden = false; }
+    if (!inFrame) { const a = $('studioLink'); a.hidden = false; }
   }
   renderCards(); renderSwatches(); select(sel.p, sel.c);
 })();
